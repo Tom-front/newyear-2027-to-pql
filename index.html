@@ -6,10 +6,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#010208">
 <title>Happy New Year 2027 · 粒子新年树</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap" rel="stylesheet">
 <style>
+  @font-face {
+    font-family: "Great Vibes";
+    src: url("https://fonts.gstatic.com/s/greatvibes/v21/RWmMoKWR9v4ksMfaWd_JN-XC.ttf") format("truetype");
+    font-display: swap;
+  }
   :root {
     --gold: #ffd479;
     --gold-2: #ff9a3c;
@@ -32,16 +34,16 @@
 
   /* 手写体祝福语（参考图左上角） */
   #greeting {
-    position: absolute; left: clamp(16px, 4vw, 64px); top: clamp(18px, 5.4vh, 60px);
-    font-family: "Great Vibes", "Snell Roundhand", "Segoe Script", "Brush Script MT", cursive;
-    font-size: clamp(40px, 6.4vw, 92px); line-height: 1; color: #fff;
-    white-space: nowrap; pointer-events: none; transform-origin: left center;
-    text-shadow:
-      0 0 6px rgba(255, 255, 255, 0.95),
-      0 0 18px rgba(255, 245, 225, 0.78),
-      0 0 40px rgba(196, 214, 255, 0.55),
-      0 0 84px rgba(140, 110, 255, 0.38);
+    position: absolute; left: 16px; top: 18px;
+    left: clamp(16px, 4vw, 64px); top: clamp(18px, 5.4vh, 60px);
+    width: 40vw; width: clamp(252px, 40.45vw, 581px); max-width: 85vw; height: auto;
+    pointer-events: none; transform-origin: left center; overflow: visible;
     animation: greetSway 5.2s ease-in-out infinite;
+  }
+  #greeting > use {
+    filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.95))
+            drop-shadow(0 0 9px rgba(255, 245, 225, 0.78))
+            drop-shadow(0 0 20px rgba(196, 214, 255, 0.55));
   }
   @keyframes greetSway {
     0%, 100% { transform: rotate(-3deg) translateY(0) scale(1); filter: brightness(1); }
@@ -109,7 +111,48 @@
   #hint {
     position: absolute; left: 50%; bottom: clamp(14px, 2.2vh, 24px); transform: translateX(-50%);
     font-size: 11px; color: rgba(255, 255, 255, 0.46); letter-spacing: 0.08em; text-align: center; width: 92vw;
+    transition: opacity 0.4s ease;
   }
+  /* 告白照片墙模式 */
+  #btnBack {
+    position: absolute; left: clamp(16px, 4vw, 64px); top: calc(clamp(18px, 5.4vh, 60px) + clamp(58px, 9vw, 122px));
+    display: none; pointer-events: auto;
+  }
+  #btnBack.show { display: inline-flex; }
+  #caption {
+    position: absolute; left: 50%; bottom: clamp(110px, 17vh, 170px); transform: translateX(-50%);
+    font-family: "Great Vibes", "Snell Roundhand", "Segoe Script", "Brush Script MT", cursive;
+    font-size: clamp(30px, 5vw, 64px); line-height: 1; color: #ffdce6; white-space: nowrap;
+    text-shadow: 0 0 8px rgba(255, 150, 180, 0.9), 0 0 26px rgba(255, 90, 140, 0.6), 0 0 70px rgba(255, 60, 120, 0.4);
+    opacity: 0; transition: opacity 0.7s ease; pointer-events: none;
+  }
+  #caption.show { opacity: 1; }
+  #caption { letter-spacing: 0.06em; }
+  /* 电影遮幅黑边：进入照片墙缓入 */
+  #barTop, #barBottom {
+    position: fixed; left: 0; width: 100%; height: 0; background: #000; z-index: 6;
+    transition: height 0.9s cubic-bezier(0.4, 0, 0.2, 1); pointer-events: none;
+  }
+  #barTop { top: 0; }
+  #barBottom { bottom: 0; }
+  body.photo #barTop, body.photo #barBottom { height: 11vh; }
+  /* 暖色 light-leak 扫光 */
+  #leak {
+    position: fixed; inset: -20%; z-index: 7; pointer-events: none; opacity: 0;
+    background:
+      radial-gradient(38% 60% at 18% 30%, rgba(255, 150, 80, 0.30), transparent 70%),
+      radial-gradient(30% 46% at 82% 68%, rgba(255, 90, 120, 0.22), transparent 70%),
+      linear-gradient(115deg, transparent 40%, rgba(255, 190, 120, 0.14) 50%, transparent 60%);
+    mix-blend-mode: screen; transition: opacity 0.8s ease;
+  }
+  body.photo #leak { opacity: 1; animation: leakSweep 9s ease-in-out infinite; }
+  @keyframes leakSweep {
+    0%, 100% { transform: translate3d(-4%, -2%, 0) rotate(-1.5deg); }
+    50% { transform: translate3d(4%, 2%, 0) rotate(1.5deg); }
+  }
+  body.photo #greeting, body.photo #digits, body.photo #hint { opacity: 0; pointer-events: none; }
+  body.photo #greeting { visibility: hidden; }   /* 入场动画 fill-forwards 会压过 opacity，用 visibility 确保隐藏 */
+  #greeting, #digits { transition: opacity 0.4s ease; }
   #debug {
     position: absolute; left: clamp(14px, 3vw, 34px); top: 190px; font-size: 11px; line-height: 1.6;
     color: rgba(190, 255, 220, 0.85); font-family: ui-monospace, Menlo, monospace; white-space: pre;
@@ -158,9 +201,8 @@
   }
   #fallback.show { display: flex; }
   #fallback .fb-title {
-    font-family: "Great Vibes", "Snell Roundhand", "Segoe Script", cursive;
-    font-size: clamp(52px, 12vw, 120px); line-height: 1;
-    color: #fff; text-shadow: 0 0 24px rgba(255, 220, 160, 0.75), 0 0 70px rgba(160, 140, 255, 0.4);
+    width: 76vw; width: clamp(328px, 76vw, 758px); max-width: 100%; height: auto;
+    overflow: visible; filter: drop-shadow(0 0 12px rgba(255, 220, 160, 0.75));
   }
   #fallback .fb-year {
     font-size: clamp(34px, 8vw, 72px); font-weight: 900; line-height: 1.1; letter-spacing: 0.12em;
@@ -218,18 +260,52 @@
 <body>
 <canvas id="scene"></canvas>
 <div id="flash"></div>
+<div id="barTop"></div>
+<div id="barBottom"></div>
+<div id="leak"></div>
 
 <div id="ui">
-  <div id="greeting">Happy New year</div>
+  <!-- 固定标题使用 Great Vibes 字形轮廓，不依赖浏览器字体。 -->
+  <svg id="greeting" width="632" height="118" viewBox="0 0 632 118" xmlns:xlink="http://www.w3.org/1999/xlink" role="img" aria-label="Happy New year">
+    <defs>
+      <path id="greet-h-cap" d="M30.8 17.3a49 49 0 0 1-11.4-1.4Q13.7 14.7 9 11.5 4.6 8.5 2 3.1a28 28 0 0 1-2.7-13q0-5.6 1.9-10.5 2-5 5-8t6.6-3q1.2 0 1.2.6t-1.3 1q-2.5.6-4.8 3a19 19 0 0 0-3.9 6.5 27 27 0 0 0-1.5 9.5Q2.4-4.2 4.9 0q2.4 4.2 6.3 6.6 4 2.4 8.2 3.3 4.4 1 8.3 1a57 57 0 0 0 36.7-13q7.2-6.1 12.7-14t9.1-17.1l.2-.6q-1.6 0-2.7.3l-2.1.6q-2.2.8-3.3.8-.6 0-.6-.8 0-1.5 1.4-3a5 5 0 0 1 3.6-1.6l5.3-.1a343 343 0 0 1 12.1-27.6l2.3-4.8q-5.6.7-11.4 1-6 .6-11.6 1.4-5.7 1-10.8 3.1-9.4 3.9-13.7 10.3-4.2 6.3-4.2 14.1 0 5 2.7 8.1a9 9 0 0 0 7.1 3.2q4 0 7-2.4 3-2.5 4.8-6.2T74-45a8 8 0 0 0-.7-3.5q0-.7.6-.7 1.4 0 1.7 1.9A15 15 0 0 1 74-35.7a19 19 0 0 1-5.8 6.5 15 15 0 0 1-8.5 2.5q-4.2 0-7.7-2.2a16 16 0 0 1-7.6-14q0-6.4 2.9-11.4 3-4.9 8-8.4T66.4-68q6-1.8 12.6-2.5t13-1l11.6-.9q1-1.8 2.5-3.7t3.5-3.3a7 7 0 0 1 3.9-1.3q1.5 0 2.6.8 1 .7 1.1 2.3a5 5 0 0 1-1.9 4q-1.8 1.5-4.6 2.3t-5.5 1.2l-2.6 5.9-6.8 17.8-3.2 8.9 33.6 1.6 2.3-5.8q6.2-15 11.4-23.8 5.2-8.7 8.3-9.7 4-1.3 5.5-1.3.6 0 .6.2t-1.4 1q-.7.4-2.9 3.5-2.1 3-5.1 8.4a198 198 0 0 0-12.6 27.6l6.1-.3 1.9-.5 1.1-.3q.5 0 .5.5 0 .3-.8 1a18 18 0 0 1-10.1 3.2q-2.3 6.6-4.3 13.6t-2 12.8q0 2.3.8 4.2t3 2q2.6 0 5.7-2.8 3-3 6.1-7.4t5-9.5q1.2 0 1.2.9a83 83 0 0 1-5.7 10.7 38 38 0 0 1-7 8.6 12 12 0 0 1-8.1 3.3q-3.3 0-5.4-2.4-2-2.4-2-7.1t1.8-11.7a180 180 0 0 1 4.8-15.2 637 637 0 0 1-26.1-1.2l-7.5-.3-1.5 4.3A78 78 0 0 1 68.7 2.7q-7.5 6.7-17 10.7t-20.9 3.9m76.4-89.9 3.2-.8q1.8-.6 2.5-1.4.8-.8.8-1.4 0-1.2-1.4-1.2-.7 0-1.7.6a7 7 0 0 0-2 2zm0 0"/>
+      <path id="greet-a" d="M27.6.3q-2.3 0-4-1.3t-1.8-5.3q0-1.7.3-3.2l.6-3.2a51 51 0 0 1-6 8 24 24 0 0 1-4 3.5A7 7 0 0 1 8.7.2Q6.3.2 4.6-2.1 3.1-4.5 3-8.3q0-4.1 1.9-8.8 2-4.7 5.2-9a29 29 0 0 1 7.6-7q4.3-2.7 9-2.7 2.3 0 4.4.7 2 .8 3.7 2.5.7.7.7 1.6 0 .6-.5 1t-1.3.2q-1-3.5-4.7-3.5a9 9 0 0 0-3.9 1.1 24 24 0 0 0-5.7 4.5A49 49 0 0 0 9.3-13.1 18 18 0 0 0 7.6-6q0 3.3 2.5 3.3 2.2 0 4.5-2.1 2.4-2 4.5-5.3A102 102 0 0 0 26-21.3q1.6-2.7 2.8-4.5a4 4 0 0 1 3.7-1.8q1.1 0 2.2.3 1 .3 2.3.1-3 3-5.3 7.1a43 43 0 0 0-3.4 8Q27-8 27-5.4q0 3 2 3 1.5 0 3.4-1.8 2-1.8 3.7-4.5a79 79 0 0 0 5.6-10.6l.9.1q.3 0 .3.8 0 .4-.3.8l-.8 1.6-2.2 4.3Q38.2-9 36.3-6.3a24 24 0 0 1-4.1 4.7A7 7 0 0 1 27.6.3m0 0"/>
+      <path id="greet-p" d="m-9.8 27.3-2.4-.4a6 6 0 0 0-2.6-.1q.6-.6 2.3-3.4A208 208 0 0 0-3.7 7l8.6-18.8q1.8-4.2 2.2-6.7l-.9-.2q-.5-.2-.3-.7l.6-1.8a51 51 0 0 0 1.8-9q0-1.4-.3-2.4t-1.1-1.1l5-.8 2-.2q.9 0 1.2.7.4.6.4 2.6 0 2.5-.9 6.4-.8 3.8-1.9 6.7l2.9-4.6q1.7-2.8 4-5.7t4.8-4.9a8 8 0 0 1 4.9-1.9q.5 0 1.3.2a6 6 0 0 1 4 2.7q1 2 1.1 4.9 0 3-1.1 6.6a40 40 0 0 1-7.3 13.3A22 22 0 0 1 20.6-2a17 17 0 0 1-8 2.1Q8.8.1 5.7-1.8l-9.5 23.9q-1.4 3-2.7 4.1a5 5 0 0 1-3.3 1.1M9.4-2q2.9 0 6.3-2.6a53.3 53.3 0 0 0 14.4-20q.7-2.3.7-4 0-3.9-2.8-3.9-1.3 0-3.4 1.4A22 22 0 0 0 20-26q-3 4-6.3 10L6.5-3.1A4 4 0 0 0 9.4-2m0 0"/>
+      <path id="greet-y" d="M-7.9 31.9q-5.3 0-7.4-2a6 6 0 0 1-2.2-4.9q0-4.3 3.1-8 3.2-3.6 7.8-5.8 5.2-2.4 11.9-3.9Q11.9 5.8 18 4q1.9-3.3 3.5-7.6a173 173 0 0 0 5-14.9l-3 5.4A61 61 0 0 1 19.2-7q-2.3 3-5 5a9 9 0 0 1-5.5 2 9 9 0 0 1-2.7-.5Q4.6-1 3.4-2.4q-1-1.3-1.1-4 0-2.6 1.6-5.7 1.5-3.2 3.2-6.3l-.8-.1q-.4 0-.4-.8l3.2-7 2.1-4.2a8 8 0 0 1 2.4-3.2q1.4-.9 2.7-.9h6.2l-1.7 1.4q-1 .7-2 2.2-2.7 4.5-4.7 8.9l-4.3 9q-1.1 2.3-1.6 4.2t-.5 3.3q0 3.3 2.2 3.3 2.4 0 5.8-3.9 2.8-3.3 5.7-7.9a185 185 0 0 0 10.1-18.3q1-2.2 3.9-2.2h5.5q-3 2-4.5 5.2T33-21.2L29-9.8 24.8 2.3q5-1.7 8.2-4.4 3.3-2.7 5.9-7 2.5-4.2 5.1-10.2 1.2 0 1.2.9l-4 8.1a26.4 26.4 0 0 1-9.5 11Q28.4 3 23.2 5.2q-2.4 4.3-5.4 9a62 62 0 0 1-7 8.7 35 35 0 0 1-8.4 6.6A21 21 0 0 1-8 31.9m-2.4-2q3.3 0 6.8-2t6.8-5A82 82 0 0 0 14.9 9.3l1.2-2.1-10.7 2.9q-6 1.5-10.2 3.4a18 18 0 0 0-7.6 5.7 12 12 0 0 0-2.7 6.6 4 4 0 0 0 1.2 3q1.1 1 3.6 1.1m0 0"/>
+      <path id="greet-n-cap" d="M100.1 14.7q-7.5-.3-11-4A14 14 0 0 1 85.5 1q0-4 2-10 2-5.7 5-12.5t6.6-13.6l6.5-13.2q3.1-6.3 5-11.3 2-5 2-7.8 0-2.2-1.8-3.4-1.8-1-3.8-1-3.4 0-7.4 2t-8.2 5A85 85 0 0 0 76.9-51a132 132 0 0 0-9.7 13.5q-4.5 7.3-8.5 14.9A518 518 0 0 0 45.8 3.6q-.7 1.5-2.4 2.2t-3.1.7q-1.3 0-2.2-.6t-.6-1.6q2-3 4.9-8.2 2.8-5.2 5.7-11.6a333 333 0 0 0 11-27q2.2-6.6 3.5-12.2 1.5-5.6 1.4-9.4 0-7-3.3-10T52.1-77t-11.6 2.6-12.4 7-11.2 10.7-8.1 13a36 36 0 0 0-3.1 14.5q0 6.5 3.2 10.8 3 4.3 9.3 4.3 5.3 0 9.7-2.2 4.5-2.2 7.7-5.7a29 29 0 0 0 5.1-7.3q1.8-3.8 1.8-7 0-3-1.6-4.8-1.5-2-4.7-1.9l-1.6.1-1.1.1q-.7 0-.7-.7 0-.4.4-.6l.6-.3q1.4-.4 2.4-.5l2.1-.1q4.1 0 6 2.2t2 5.6-2 8a30 30 0 0 1-26.3 17 18 18 0 0 1-15.7-9.1Q-.4-25.8-.4-31.9q0-6.4 2.8-13 2.8-6.7 7.9-12.9a64 64 0 0 1 26.5-18.8 48 48 0 0 1 16.4-2.9q4.5 0 8.2 1.6 3.7 1.5 6 5t2.2 9.4q0 2.7-.8 6.4-.8 3.6-2.3 7.6A189 189 0 0 1 59-30.8a141 141 0 0 1 10.2-15A201 201 0 0 1 82-61a82 82 0 0 1 8.4-7.6q4.5-3.6 9.2-5.8 5-2.2 9.9-2.2 4 0 7 2 3 2.1 2.9 7.5 0 4.3-2 9.5-2.1 5.3-5.3 11.3L105.4-34q-3.6 6.2-6.8 12.8a96 96 0 0 0-5.2 12.6q-2.1 6.2-2.1 11.9 0 4 1.6 6.5 1.6 2.3 4.6 2.3 2.2 0 4.9-1.3a6 6 0 0 1 2.8-.8q1.5 0 1.5 1.1 0 1-1.8 2.4a8 8 0 0 1-4.8 1.2m0 0"/>
+      <path id="greet-e" d="M13.1.4Q9.4.4 6.4-2T3.5-9.3q0-4 1.9-8.7t4.9-8.6q3-4.2 6.8-6.6 3.8-2.6 7.5-2.6a7 7 0 0 1 3.7 1.1q1.8 1 1.8 3.8 0 2.5-1.9 5.5a21 21 0 0 1-9.2 7.7q-2.2 1-4.6 1.6t-3.8.7a20 20 0 0 0-1.4 7.3q0 2.6 1 4.5 1 2 3.7 2 3.3 0 6.2-1.9 2.7-2 5-4.8a42 42 0 0 0 6.4-11q1.2 0 1.2.9-1.3 2.8-3 6.1A36 36 0 0 1 26-6.1a19 19 0 0 1-5.5 4.7A14 14 0 0 1 13.1.4m-1.8-17.6q1.4 0 4.7-1a17 17 0 0 0 10-8.4q1.4-2.8 1.4-4.7 0-2.2-1.6-2.2-1.2 0-3.3 1.6t-5.2 5.4a51 51 0 0 0-6 9.3m0 0"/>
+      <path id="greet-w" d="M27.9.2h-1L25.7 0a5 5 0 0 1-3.4-2.7q-1-2.3-1-4.9a20 20 0 0 1 .9-5.9 101 101 0 0 1-5.5 8.3 22 22 0 0 1-3.8 3.7A7 7 0 0 1 8.8 0Q6.7 0 4.9-1.2 3.1-2.5 2.6-4.6l-.2-1.8q0-2.6 1.4-5.3t3.3-6.7l-.8-.1q-.4 0-.4-.8a183 183 0 0 1 6.4-13.1q1.3-2.2 4.1-2.2h6.2q-1.7 1.3-3 2.9t-3.4 5.6l-.7 1.4-1.7 3.5-3.9 8.1q-1 2.2-1.5 4.1-.5 2-.5 3.3 0 3.5 2.3 3.5 1.6 0 3.6-2 2.3-2.2 4.8-6.2a132 132 0 0 0 8.8-16.5l2.7-5.5q.5-1 1.3-1.7.9-.5 2.5-.5H40l-1.7 1.3q-1.2.7-2.3 2.5a152 152 0 0 0-5.5 10.6l-1.6 3.5-2.1 5.7q-1 3.1-1 5.6 0 1.6.7 2.6t2.3 1q2.8 0 5.3-2.3 2.7-2.3 4.6-5.6 2-3.3 3.4-6.4l-.4-5q0-6.5 2-11t5.5-4.6q2 0 1.9 1.7l-.7 2.4a193 193 0 0 1-6.6 17.5 5 5 0 0 0 1.4 2.8q1.1 1 2.8 1.1 2 0 3.8-1.9 1.6-1.8 3.6-6.2 1.2 0 1.2.9-1.6 4-3.9 6.4a7 7 0 0 1-5 2.4q-3.4 0-4.9-3.5-2.7 5.4-6.4 9.4Q32.6.1 27.9.1m0 0"/>
+      <path id="greet-r" d="m6-19.6 2.1-5.5q1.3-3.7 2.7-8.3t2.1-8.7q.3-1.5 1.1-2.3t1.7-.8q1.3 0 2.4 1.3 1 1.2 1.1 3.5 0 2.8-1.6 4.8a23 23 0 0 1-4.1 3.8l4.5.2q4.6 0 9.3-.6l.2.9q0 1.3-.7 3.3a37 37 0 0 1-3.2 6.9L21-16q-1.4 3-2.4 5.8-.9 3-.9 4.9 0 2.6 2 2.6 1.9 0 5.3-4.5t6.8-12.2q1.2 0 1.2.9a74 74 0 0 1-6.4 12 23 23 0 0 1-4.3 4.7A8 8 0 0 1 17.5 0a6 6 0 0 1-3.8-1.5q-2-1.6-1.9-5.1 0-3 1.2-6t2.7-5.6l2.7-4.6a7 7 0 0 0 1.2-3.2q0-1.7-2.2-2.6-2.3-.7-5.9-.9l-4.4 11q-1.5 0-1.1-1.2m0 0"/>
+      <g id="new-year-lettering" fill="#fff" transform="translate(0 83.1)">
+        <use xlink:href="#greet-h-cap" x="3"/>
+        <use xlink:href="#greet-a" x="142.5"/>
+        <use xlink:href="#greet-p" x="178.3"/>
+        <use xlink:href="#greet-p" x="209.9"/>
+        <use xlink:href="#greet-y" x="243.5"/>
+        <use xlink:href="#greet-n-cap" x="301.7"/>
+        <use xlink:href="#greet-e" x="405"/>
+        <use xlink:href="#greet-w" x="430.6"/>
+        <use xlink:href="#greet-y" x="497.2"/>
+        <use xlink:href="#greet-e" x="535.3"/>
+        <use xlink:href="#greet-a" x="560.9"/>
+        <use xlink:href="#greet-r" x="596.7"/>
+      </g>
+    </defs>
+    <use xlink:href="#new-year-lettering"/>
+  </svg>
 
   <div id="controls">
     <button class="pill" id="btnGesture" title="开启摄像头手势识别 (G)"><span class="dot"></span><span class="txt">✋ 手势</span></button>
+    <button class="pill" id="btnPhoto" title="进入照片墙 / 上传照片 (H)"><span class="txt">💗 照片墙</span></button>
     <button class="pill" id="btnFull" title="全屏 (F)"><span class="txt">⛶ 全屏</span></button>
   </div>
+  <button class="pill" id="btnBack" title="返回倒计时 (Esc)"><span class="txt">↩ 返回</span></button>
+  <div id="caption"></div>
+  <input id="fileInput" type="file" accept="image/*" multiple style="display:none">
 
   <div id="gestureTag"></div>
   <div id="digits" aria-label="倒计时"></div>
-  <div id="hint">拖拽旋转 · 滚轮/双指缩放 · 单击放烟花 · 手势比出 3 / 2 / 1 倒计时</div>
+  <div id="hint">拖拽旋转 · 滚轮/双指缩放 · 单击放烟花 · 3/2/1 倒计时 · 比心进入照片墙</div>
   <div id="debug"></div>
 </div>
 
@@ -247,7 +323,9 @@
 </div>
 
 <div id="fallback">
-  <div class="fb-title">Happy New Year</div>
+  <svg class="fb-title" width="632" height="118" viewBox="0 0 632 118" xmlns:xlink="http://www.w3.org/1999/xlink" role="img" aria-label="Happy New year">
+    <use xlink:href="#new-year-lettering"/>
+  </svg>
   <div class="fb-year">2027</div>
   <p id="fbMsg">3D 场景加载中…</p>
   <button class="pill" id="fbRetry">切换备用 CDN 重试</button>
@@ -454,6 +532,10 @@ const uniforms = {
   uTime,
   uMorph: { value: 0 },
   uTextMix: { value: 0 },
+  uHeartMix: { value: 0 },
+  uBeat: { value: 0 },
+  uBgDim: { value: 1 },
+  uBokehBoost: { value: 1 },
   uBurst: { value: 0 },
   uSize: { value: 0.040 },
   uScale: { value: 1000 },
@@ -468,7 +550,7 @@ const treeMat = new THREE.ShaderMaterial({
   depthWrite: false,
   blending: THREE.AdditiveBlending,
   vertexShader: `
-    uniform float uTime, uMorph, uTextMix, uBurst, uSize, uScale, uMaxPoint, uHDR;
+    uniform float uTime, uMorph, uTextMix, uHeartMix, uBeat, uBurst, uSize, uScale, uMaxPoint, uHDR;
     attribute vec3 aPosB;
     attribute vec3 aColor;
     attribute vec3 aRand;
@@ -493,6 +575,7 @@ const treeMat = new THREE.ShaderMaterial({
       // 呼吸 + 数字脉冲
       p += dirP * sin(uTime * 0.8 + aRand.x * 6.2832) * 0.05;
       p += dirP * uBurst * (0.4 + aRand.x * 1.3) * 1.25;
+      p *= 1.0 + uBeat * 0.06;   // 爱心心跳
       vec4 mv = modelViewMatrix * vec4(p, 1.0);
       gl_Position = projectionMatrix * mv;
       float px = aSize * uSize * uScale / max(-mv.z, 0.1);
@@ -501,6 +584,7 @@ const treeMat = new THREE.ShaderMaterial({
       vec3 col = aColor;
       // 文字形态下向暖金偏色
       col = mix(col, vec3(1.0, 0.80, 0.42) * (0.75 + 0.25 * aRand.y), uTextMix * 0.55);
+      col = mix(col, vec3(1.0, 0.30, 0.45) * (0.8 + 0.2 * aRand.y), uHeartMix * 0.85);
       col *= 0.80 + 0.20 * sin(uTime * 2.0 + aRand.x * 43.0);
       col *= 1.0 + step(0.90, aRand.z) * (0.5 + 0.5 * sin(uTime * 6.5 + aRand.x * 60.0));
       vColor = col * uHDR * (1.0 + uBurst * 1.05);
@@ -624,7 +708,7 @@ groundGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 40);
 const groundMat = new THREE.ShaderMaterial({
   uniforms: {
     uTime, uBurst: uniforms.uBurst, uScale: uniforms.uScale, uMaxPoint: uniforms.uMaxPoint,
-    uHDR: uniforms.uHDR, uAtlas: uniforms.uAtlas,
+    uHDR: uniforms.uHDR, uAtlas: uniforms.uAtlas, uBgDim: uniforms.uBgDim,
   },
   transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending,
   vertexShader: `
@@ -661,6 +745,7 @@ const groundMat = new THREE.ShaderMaterial({
   fragmentShader: `
     precision highp float;
     uniform sampler2D uAtlas;
+    uniform float uBgDim;
     varying vec3 vColor;
     varying float vFade;
     varying float vSprite;
@@ -669,7 +754,7 @@ const groundMat = new THREE.ShaderMaterial({
       vec2 uv = (cell + gl_PointCoord) * 0.5;
       float a = texture2D(uAtlas, uv).a * vFade;
       if (a < 0.004) discard;
-      gl_FragColor = vec4(vColor * a, a);
+      gl_FragColor = vec4(vColor * a * uBgDim, a);
     }
   `,
 });
@@ -702,6 +787,261 @@ poolGlow.rotation.x = -Math.PI / 2;
 poolGlow.position.set(0, GROUND.y - 0.12, 0);
 scene.add(poolGlow);
 
+/* ══════════════════════ 5.5 · 告白照片墙（照片环绕中心爱心） ══════════════════════ */
+const MSG = QS.get('msg') || 'To 可爱的你';
+const PHOTO = { R: 7.2, MAX: ENV.coarse ? 6 : 8 };
+const photoGroup = new THREE.Group();
+photoGroup.visible = false;
+photoGroup.rotation.x = 0.22;
+photoGroup.position.y = -0.1;
+world.add(photoGroup);
+const photos = [];
+let photoOpacity = 0;
+let ringPhase = 0;
+const PHOTO_GLOW = new THREE.Color(0xff6b95);
+
+// 串灯：沿环上方悬垂的彩色小灯
+const LIGHT_N = 64;
+const lightPos = new Float32Array(LIGHT_N * 3);
+const lightCol = new Float32Array(LIGHT_N * 3);
+const lightSize = new Float32Array(LIGHT_N);
+const lightSeed = new Float32Array(LIGHT_N);
+{
+  const rnd = mulberry32(991);
+  const cols = [new THREE.Color(0xffd479), new THREE.Color(0xfff2d0), new THREE.Color(0xff6b95),
+                new THREE.Color(0x6ef3d6), new THREE.Color(0xff9a3c), new THREE.Color(0xffffff)];
+  for (let i = 0; i < LIGHT_N; i++) {
+    lightSize[i] = 1.1 + rnd() * 1.4;
+    const c = cols[Math.floor(rnd() * cols.length)];
+    lightCol[i * 3] = c.r; lightCol[i * 3 + 1] = c.g; lightCol[i * 3 + 2] = c.b;
+    lightSeed[i] = rnd() * Math.PI * 2;
+  }
+}
+const lightGeo = new THREE.BufferGeometry();
+const lightAttrPos = new THREE.BufferAttribute(lightPos, 3);
+lightGeo.setAttribute('position', lightAttrPos);
+lightGeo.setAttribute('aColor', new THREE.BufferAttribute(lightCol, 3));
+lightGeo.setAttribute('aSize', new THREE.BufferAttribute(lightSize, 1));
+lightGeo.setAttribute('aSeed', new THREE.BufferAttribute(lightSeed, 1));
+lightGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 40);
+const lightMat = new THREE.ShaderMaterial({
+  uniforms: { uTime, uOpacity: { value: 1 }, uScale: { value: 260 }, uMaxPoint: { value: maxPointSize } },
+  transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending,
+  vertexShader: `
+    uniform float uTime, uScale, uMaxPoint;
+    attribute vec3 aColor;
+    attribute float aSize, aSeed;
+    varying vec3 vColor;
+    varying float vTw;
+    void main() {
+      vec4 mv = modelViewMatrix * vec4(position, 1.0);
+      gl_Position = projectionMatrix * mv;
+      gl_PointSize = clamp(aSize * uScale / max(-mv.z, 0.1), 1.0, uMaxPoint);
+      vTw = sin(uTime * 2.4 + aSeed * 6.2832);
+      vColor = aColor;
+    }
+  `,
+  fragmentShader: `
+    precision highp float;
+    uniform float uOpacity;
+    varying vec3 vColor;
+    varying float vTw;
+    void main() {
+      float d = length(gl_PointCoord - 0.5);
+      float a = smoothstep(0.5, 0.05, d) * (0.5 + 0.5 * vTw) * uOpacity;
+      if (a < 0.01) discard;
+      gl_FragColor = vec4(vColor, a);
+    }
+  `,
+});
+const lightPoints = new THREE.Points(lightGeo, lightMat);
+lightPoints.frustumCulled = false;
+photoGroup.add(lightPoints);
+
+// 连接线：环底部淡金连线
+const LINE_N = 64;
+const linePos = new Float32Array(LINE_N * 3);
+const lineGeo = new THREE.BufferGeometry();
+const lineAttrPos = new THREE.BufferAttribute(linePos, 3);
+lineGeo.setAttribute('position', lineAttrPos);
+lineGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 40);
+const lineMat = new THREE.LineBasicMaterial({ color: 0xffd479, transparent: true, opacity: 0.16, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending });
+const lineLoop = new THREE.LineLoop(lineGeo, lineMat);
+lineLoop.frustumCulled = false;
+photoGroup.add(lineLoop);
+
+const cardVert = `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+const cardFrag = `
+  precision highp float;
+  uniform sampler2D uTex;
+  uniform float uOpacity;
+  uniform float uTime;
+  uniform vec3 uGlow;
+  varying vec2 vUv;
+  float hash21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  void main() {
+    vec2 uv = vUv;
+    if (!gl_FrontFacing) uv.x = 1.0 - uv.x;
+    // 圆角卡片 SDF + 卡外柔和投影
+    vec2 p = uv - 0.5;
+    vec2 q = abs(p) - vec2(0.47);
+    float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.03;
+    float card = smoothstep(0.004, -0.004, d);
+    float shadow = smoothstep(0.12, 0.0, d) * (1.0 - card);
+    // 拍立得相纸区域（下边留白更宽）
+    float mx = 0.055, mt = 0.055, mb = 0.17;
+    vec2 ph = (uv - vec2(mx, mb)) / vec2(1.0 - 2.0 * mx, 1.0 - mt - mb);
+    float inPh = step(0.0, ph.x) * step(ph.x, 1.0) * step(0.0, ph.y) * step(ph.y, 1.0);
+    // 米白相纸 + 纸纹
+    float grain = hash21(uv * vec2(917.0, 533.0));
+    vec3 paper = vec3(0.955, 0.925, 0.86) * (0.965 + 0.05 * grain);
+    // 照片：暖调分离色 + 暗角 + 胶片颗粒
+    vec3 tex = texture2D(uTex, ph).rgb;
+    float l = dot(tex, vec3(0.299, 0.587, 0.114));
+    tex = tex * mix(vec3(1.0), vec3(1.06, 0.99, 0.88), smoothstep(0.3, 0.9, l));
+    tex += vec3(0.02, 0.06, 0.07) * (1.0 - smoothstep(0.0, 0.4, l)) * 0.6;
+    vec2 pc = ph - 0.5;
+    tex *= 1.0 - 0.30 * smoothstep(0.15, 0.62, dot(pc, pc));
+    tex += (hash21(ph * vec2(1280.0, 720.0) + uTime * 23.0) - 0.5) * 0.05;
+    float b = min(min(ph.x, 1.0 - ph.x), min(ph.y, 1.0 - ph.y));
+    tex *= 0.82 + 0.18 * smoothstep(0.0, 0.012, b);
+    vec3 col = mix(paper, tex, inPh);
+    // 表面微光泽斜向扫过
+    float sheen = smoothstep(0.25, 0.0, abs((uv.x + uv.y) * 0.5 - (0.35 + 0.25 * sin(uTime * 0.35))));
+    col += uGlow * sheen * 0.06;
+    col = mix(vec3(0.0), col, card);
+    float alpha = max(card, shadow * 0.42) * uOpacity;
+    if (alpha < 0.003) discard;
+    gl_FragColor = vec4(col, alpha);
+  }
+`;
+function makeCardMat(tex) {
+  return new THREE.ShaderMaterial({
+    uniforms: { uTex: { value: tex }, uOpacity: { value: 0 }, uTime, uGlow: { value: PHOTO_GLOW.clone() } },
+    vertexShader: cardVert, fragmentShader: cardFrag,
+    transparent: true, depthTest: false, depthWrite: false,
+    blending: THREE.NormalBlending, side: THREE.DoubleSide,
+  });
+}
+function addCardFromCanvas(cv, demo = false) {
+  const aspect = cv.width / cv.height;
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.minFilter = THREE.LinearFilter;
+  tex.generateMipmaps = false;
+  const W = 2.9;
+  const H = clamp(W / aspect, 1.5, 3.9);
+  const g = new THREE.PlaneGeometry(W, H);
+  const mat = makeCardMat(tex);
+  const mesh = new THREE.Mesh(g, mat);
+  photoGroup.add(mesh);
+  photos.push({ mesh, geo: g, mat, tex, demo, phase: photos.length * 1.3, angle: 0, canvas: cv });
+  layoutPhotos();
+}
+function layoutPhotos() {
+  const n = photos.length;
+  photos.forEach((p, i) => {
+    p.angle = n > 0 ? (i / n) * Math.PI * 2 : 0;
+    p.phase = i * 1.3;
+  });
+}
+function loadImageFile(file) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); res(img); };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('decode failed')); };
+    img.src = url;
+  });
+}
+function drawCover(ctx, img, w, h) {
+  const s = Math.max(w / img.width, h / img.height);
+  const sw = w / s, sh = h / s;
+  ctx.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, 0, 0, w, h);
+}
+async function addPhotoFile(file) {
+  const img = await loadImageFile(file);
+  const MAX = 512;
+  const scale = Math.min(1, MAX / Math.max(img.width, img.height));
+  const w = Math.max(4, Math.round(img.width * scale));
+  const h = Math.max(4, Math.round(img.height * scale));
+  const cv = document.createElement('canvas');
+  cv.width = w; cv.height = h;
+  drawCover(cv.getContext('2d'), img, w, h);
+  addCardFromCanvas(cv, false);
+}
+async function addFiles(fileList) {
+  const files = Array.from(fileList || []);
+  if (!files.length) return;
+  if (photos.some((p) => p.demo)) removePhotoWhere((p) => p.demo);
+  let added = 0;
+  for (const f of files) {
+    if (photos.length >= PHOTO.MAX) { toast(`照片墙最多 ${PHOTO.MAX} 张，已忽略多余照片`); break; }
+    if (!f.type || !f.type.startsWith('image/')) { toast('已跳过非图片文件'); continue; }
+    try { await addPhotoFile(f); added++; }
+    catch (e) { toast('无法解析该图片，已跳过'); }
+  }
+  if (added) {
+    toast(`已添加 ${added} 张照片 · 仅在本机内存处理，不会上传`);
+    enterPhoto();
+  }
+  updatePhotoCount();
+}
+function removePhotoWhere(pred) {
+  for (let i = photos.length - 1; i >= 0; i--) {
+    const p = photos[i];
+    if (!pred(p)) continue;
+    photoGroup.remove(p.mesh);
+    p.geo.dispose(); p.mat.dispose(); p.tex.dispose();
+    photos.splice(i, 1);
+  }
+  layoutPhotos();
+}
+function updatePhotoCount() {
+  const b = $('btnPhoto').querySelector('.txt');
+  if (b) b.textContent = photos.length ? `💗 照片墙 (${photos.length})` : '💗 照片墙';
+}
+function makeDemoCard(text, c1, c2, c3) {
+  const cv = document.createElement('canvas');
+  cv.width = 512; cv.height = 384;
+  const ctx = cv.getContext('2d');
+  const g = ctx.createLinearGradient(0, 0, 512, 384);
+  g.addColorStop(0, c1); g.addColorStop(0.55, c2); g.addColorStop(1, c3);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 512, 384);
+  const r = mulberry32(hashStr(text));
+  for (let i = 0; i < 90; i++) {
+    const x = r() * 512, y = r() * 384, rad = 1 + r() * 3;
+    ctx.fillStyle = `rgba(255,248,225,${0.25 + r() * 0.6})`;
+    ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = 'rgba(255,246,220,0.95)';
+  let fs = 92;
+  ctx.font = `900 ${fs}px "PingFang SC","Helvetica Neue",Arial,sans-serif`;
+  const tw = ctx.measureText(text).width;
+  if (tw > 440) { fs = Math.floor(fs * 440 / tw); ctx.font = `900 ${fs}px "PingFang SC","Helvetica Neue",Arial,sans-serif`; }
+  ctx.fillText(text, 256, 176);
+  ctx.font = '600 22px "PingFang SC","Helvetica Neue",Arial,sans-serif';
+  ctx.fillStyle = 'rgba(255,246,220,0.72)';
+  ctx.fillText('示例卡片 · 点击「💗 照片墙」换成你的照片', 256, 262);
+  ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(14, 14, 484, 356);
+  addCardFromCanvas(cv, true);
+}
+function ensureDemoCards() {
+  if (photos.length) return;
+  makeDemoCard('💗', '#3a0b22', '#a01e4f', '#ffb37a');
+  makeDemoCard('遇见', '#1b1146', '#7a2b6f', '#ff8a3a');
+  makeDemoCard('喜欢你', '#062a3d', '#0f5f78', '#6ef3d6');
+}
+
 /* ══════════════════════ 6 · 星空 / 飘雪 / 大雪花 / Bokeh 光斑 ══════════════════════ */
 // 6.1 远景星空
 const SKY_N = 1400;
@@ -726,7 +1066,7 @@ skyGeo.setAttribute('position', new THREE.BufferAttribute(skyPos, 3));
 skyGeo.setAttribute('aRand', new THREE.BufferAttribute(skyRand, 3));
 skyGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 80);
 const skyMat = new THREE.ShaderMaterial({
-  uniforms: { uTime, uScale: uniforms.uScale },
+  uniforms: { uTime, uScale: uniforms.uScale, uBgDim: uniforms.uBgDim },
   transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending,
   vertexShader: `
     uniform float uTime, uScale;
@@ -744,13 +1084,14 @@ const skyMat = new THREE.ShaderMaterial({
   `,
   fragmentShader: `
     precision highp float;
+    uniform float uBgDim;
     varying float vTw;
     varying float vS;
     void main() {
       float d = length(gl_PointCoord - 0.5);
       float a = smoothstep(0.5, 0.05, d) * vTw * 0.9;
       if (a < 0.01) discard;
-      gl_FragColor = vec4(vec3(0.85, 0.90, 1.0), a);
+      gl_FragColor = vec4(vec3(0.85, 0.90, 1.0) * uBgDim, a);
     }
   `,
 });
@@ -776,7 +1117,7 @@ snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
 snowGeo.setAttribute('aRand', new THREE.BufferAttribute(snowRand, 3));
 snowGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 40);
 const snowMat = new THREE.ShaderMaterial({
-  uniforms: { uTime, uScale: uniforms.uScale },
+  uniforms: { uTime, uScale: uniforms.uScale, uBgDim: uniforms.uBgDim },
   transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending,
   vertexShader: `
     uniform float uTime, uScale;
@@ -796,12 +1137,13 @@ const snowMat = new THREE.ShaderMaterial({
   `,
   fragmentShader: `
     precision highp float;
+    uniform float uBgDim;
     varying float vTw;
     void main() {
       float d = length(gl_PointCoord - 0.5);
       float a = smoothstep(0.5, 0.05, d) * vTw * 0.85;
       if (a < 0.01) discard;
-      gl_FragColor = vec4(vec3(0.95, 0.97, 1.0), a);
+      gl_FragColor = vec4(vec3(0.95, 0.97, 1.0) * uBgDim, a);
     }
   `,
 });
@@ -906,7 +1248,7 @@ bokehGeo.setAttribute('aSize', new THREE.BufferAttribute(bokehSize, 1));
 bokehGeo.setAttribute('aRand', new THREE.BufferAttribute(bokehRand, 3));
 bokehGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 50);
 const bokehMat = new THREE.ShaderMaterial({
-  uniforms: { uTime, uScale: uniforms.uScale, uMaxPoint: { value: Math.min(140, Math.max(96, rawMaxPoint)) } },
+  uniforms: { uTime, uScale: uniforms.uScale, uMaxPoint: { value: Math.min(140, Math.max(96, rawMaxPoint)) }, uBokehBoost: uniforms.uBokehBoost },
   transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending,
   vertexShader: `
     uniform float uTime, uScale, uMaxPoint;
@@ -929,6 +1271,7 @@ const bokehMat = new THREE.ShaderMaterial({
   `,
   fragmentShader: `
     precision highp float;
+    uniform float uBokehBoost;
     varying vec3 vColor;
     varying float vTw;
     void main() {
@@ -936,7 +1279,7 @@ const bokehMat = new THREE.ShaderMaterial({
       float a = smoothstep(0.5, 0.36, d) * 0.42 + smoothstep(0.46, 0.05, d) * 0.22;
       a *= vTw;
       if (a < 0.008) discard;
-      gl_FragColor = vec4(vColor, a);
+      gl_FragColor = vec4(vColor * uBokehBoost, a);
     }
   `,
 });
@@ -949,6 +1292,7 @@ const FW = { SLOTS: 12, PER: 640, next: 0 };
 const fwCount = FW.SLOTS * FW.PER;
 const fwDir = new Float32Array(fwCount * 3);
 const fwDirH = new Float32Array(fwCount * 3);
+const fwDirHeart = new Float32Array(fwCount * 3);
 const fwSeed = new Float32Array(fwCount);
 const fwSlotAttr = new Float32Array(fwCount);
 {
@@ -967,6 +1311,17 @@ const fwSlotAttr = new Float32Array(fwCount);
       fwDirH[i * 3] = Math.cos(t) * f;
       fwDirH[i * 3 + 1] = Math.sin(t) * f;
       fwDirH[i * 3 + 2] = gauss(r) * 0.10;
+      // 心形爆散方向
+      const ht = r() * Math.PI * 2;
+      let hhx = 16 * Math.pow(Math.sin(ht), 3);
+      let hhy = 13 * Math.cos(ht) - 5 * Math.cos(2 * ht) - 2 * Math.cos(3 * ht) - Math.cos(4 * ht);
+      const hf = 0.4 + r() * 0.6;
+      hhx *= hf; hhy *= hf;
+      const hhz = gauss(r) * 0.5 * (1 - hf * 0.6);
+      const hl = Math.hypot(hhx, hhy, hhz) || 1;
+      fwDirHeart[i * 3] = hhx / hl;
+      fwDirHeart[i * 3 + 1] = hhy / hl;
+      fwDirHeart[i * 3 + 2] = hhz / hl;
       fwSeed[i] = r();
       fwSlotAttr[i] = s;
     }
@@ -976,6 +1331,7 @@ const fwGeo = new THREE.BufferGeometry();
 fwGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(fwCount * 3), 3));
 fwGeo.setAttribute('aDir', new THREE.BufferAttribute(fwDir, 3));
 fwGeo.setAttribute('aDirH', new THREE.BufferAttribute(fwDirH, 3));
+fwGeo.setAttribute('aDirHeart', new THREE.BufferAttribute(fwDirHeart, 3));
 fwGeo.setAttribute('aSeed', new THREE.BufferAttribute(fwSeed, 1));
 fwGeo.setAttribute('aSlot', new THREE.BufferAttribute(fwSlotAttr, 1));
 fwGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 80);
@@ -1006,6 +1362,7 @@ const fwMat = new THREE.ShaderMaterial({
     uniform vec4 uBurstC[12];
     attribute vec3 aDir;
     attribute vec3 aDirH;
+    attribute vec3 aDirHeart;
     attribute float aSeed;
     attribute float aSlot;
     varying vec3 vColor;
@@ -1028,12 +1385,14 @@ const fwMat = new THREE.ShaderMaterial({
       }
       float u = age / A.y;
       float k = (1.0 - exp(-B.w * age)) / B.w;
-      vec3 dir = mix(aDir, aDirH, step(0.5, A.w));
+      vec3 dir = aDir;
+      if (A.w > 1.5) dir = aDirHeart;
+      else if (A.w > 0.5) dir = aDirH;
       vec3 p = B.xyz + dir * A.z * (0.55 + 0.45 * aSeed) * k * 3.2
              + vec3(0.0, -0.5 * C.a * age * age, 0.0);
       vec4 mv = modelViewMatrix * vec4(p, 1.0);
       gl_Position = projectionMatrix * mv;
-      float baseSz = mix(0.085, 0.048, step(0.5, A.w));
+      float baseSz = A.w > 1.5 ? 0.07 : mix(0.085, 0.048, step(0.5, A.w));
       float px = (baseSz * uScale / max(-mv.z, 0.5)) * (0.6 + 0.8 * aSeed) * (1.0 - u * 0.55);
       gl_PointSize = clamp(px, 1.0, uMaxPoint);
       vAlpha = pow(1.0 - u, 1.5) * (0.62 + 0.38 * sin(uTime * 40.0 + aSeed * 6.283));
@@ -1066,6 +1425,12 @@ function spawnFirework(origin, { radius = 6, life = 2.4, shape = 0, color = 0xff
   fwU.uBurstB.value[s].set(origin.x, origin.y, origin.z, drag);
   const c = color && color.isColor ? color : new THREE.Color(color);
   fwU.uBurstC.value[s].set(c.r, c.g, c.b, gravity);
+}
+function heartBurst() {
+  _fwOrigin.set(0, 0.6, 0);
+  spawnFirework(_fwOrigin, { radius: 7.5, life: 2.8, shape: 2, color: 0xff4d79, gravity: 0.3, drag: 2.2 });
+  bloomPulse = 1;
+  flashAmt = Math.max(flashAmt, 0.5);
 }
 let autoFwAt = 0.25, autoFwCount = 0;
 function autoFirework() {
@@ -1110,6 +1475,7 @@ const GradeShader = {
     uCA: { value: 0.65 },
     uVig: { value: 0.58 },
     uGrain: { value: 0.045 },
+    uCine: { value: 0 },
   },
   vertexShader: `
     varying vec2 vUv;
@@ -1118,19 +1484,24 @@ const GradeShader = {
   fragmentShader: `
     precision highp float;
     uniform sampler2D tDiffuse;
-    uniform float uTime, uCA, uVig, uGrain;
+    uniform float uTime, uCA, uVig, uGrain, uCine;
     varying vec2 vUv;
     void main() {
       vec2 d = vUv - 0.5;
       float r2 = dot(d, d);
-      vec2 off = d * r2 * uCA * 0.02;
+      vec2 off = d * r2 * uCA * 0.02 * (1.0 + uCine * 0.9);
       vec3 col;
       col.r = texture2D(tDiffuse, vUv + off).r;
       col.g = texture2D(tDiffuse, vUv).g;
       col.b = texture2D(tDiffuse, vUv - off).b;
-      col *= 1.0 - uVig * smoothstep(0.04, 0.5, r2);
+      // 电影分离色调：暗部偏青、高光偏暖橙
+      float l = dot(col, vec3(0.299, 0.587, 0.114));
+      vec3 graded = col * mix(vec3(1.0), vec3(1.07, 0.98, 0.86), smoothstep(0.30, 0.90, l));
+      graded += vec3(0.03, 0.10, 0.12) * (1.0 - smoothstep(0.0, 0.45, l)) * 0.7;
+      col = mix(col, graded, uCine);
+      col *= 1.0 - (uVig + uCine * 0.30) * smoothstep(0.04, 0.5, r2);
       float n = fract(sin(dot(vUv * vec2(1280.0, 720.0) + uTime * 37.0, vec2(12.9898, 78.233))) * 43758.5453);
-      col += (n - 0.5) * uGrain * (0.35 + 0.65 * max(col.r, max(col.g, col.b)));
+      col += (n - 0.5) * (uGrain + uCine * 0.035) * (0.35 + 0.65 * max(col.r, max(col.g, col.b)));
       gl_FragColor = vec4(col, 1.0);
     }
   `,
@@ -1214,21 +1585,38 @@ const SHAPE_CFG = {
   '2': { text: '2', font: 440, ext: 15 },
   '1': { text: '1', font: 440, ext: 15 },
   'text': { text: '2027', font: 330, ext: 12.5 },
+  'heart': { heart: true },
 };
 const shapeCache = new Map();
 function getShape(id) {
   if (shapeCache.has(id)) return shapeCache.get(id);
-  const cfg = SHAPE_CFG[id];
-  const s = sampleText(cfg.text, cfg.font, 1024, 512);
   const out = new Float32Array(TREE_N * 3);
   const r = mulberry32(hashStr(id) ^ 0x2027);
-  const n = Math.max(1, s.pts.length / 2);
-  for (let i = 0; i < TREE_N; i++) {
-    const k = (r() * n) | 0;
-    const px = s.pts[k * 2], py = s.pts[k * 2 + 1];
-    out[i * 3] = (px - s.W / 2) / s.W * cfg.ext + (r() - 0.5) * 0.07;
-    out[i * 3 + 1] = -(py - s.H / 2) / s.W * cfg.ext + 0.35 + (r() - 0.5) * 0.07;
-    out[i * 3 + 2] = gauss(r) * 0.22;
+  if (SHAPE_CFG[id].heart) {
+    // 3D 心形体积：参数心形线 + 厚度，表面偏密
+    const S = 0.24;
+    for (let i = 0; i < TREE_N; i++) {
+      const t = r() * Math.PI * 2;
+      const f = 0.30 + 0.70 * Math.pow(r(), 0.45);
+      let hx = 16 * Math.pow(Math.sin(t), 3);
+      let hy = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+      hx *= f; hy *= f;
+      const hz = gauss(r) * 0.55 * (1.1 - f * 0.6);
+      out[i * 3] = hx * S + (r() - 0.5) * 0.06;
+      out[i * 3 + 1] = hy * S + 0.4 + (r() - 0.5) * 0.06;
+      out[i * 3 + 2] = hz * S * 2.2;
+    }
+  } else {
+    const cfg = SHAPE_CFG[id];
+    const s = sampleText(cfg.text, cfg.font, 1024, 512);
+    const n = Math.max(1, s.pts.length / 2);
+    for (let i = 0; i < TREE_N; i++) {
+      const k = (r() * n) | 0;
+      const px = s.pts[k * 2], py = s.pts[k * 2 + 1];
+      out[i * 3] = (px - s.W / 2) / s.W * cfg.ext + (r() - 0.5) * 0.07;
+      out[i * 3 + 1] = -(py - s.H / 2) / s.W * cfg.ext + 0.35 + (r() - 0.5) * 0.07;
+      out[i * 3 + 2] = gauss(r) * 0.22;
+    }
   }
   shapeCache.set(id, out);
   return out;
@@ -1320,6 +1708,32 @@ function handleDigit(d) {
   }
 }
 
+/* ── 告白照片墙 进入 / 退出 ── */
+const inPhoto = () => document.body.classList.contains('photo');
+function enterPhoto() {
+  ensureDemoCards();
+  updatePhotoCount();
+  startMorph('heart');
+  document.body.classList.add('photo');
+  const cap = $('caption');
+  cap.textContent = MSG;
+  cap.classList.add('show');
+  $('btnBack').classList.add('show');
+  heartBurst();
+  toast('💗 ' + MSG, 2600);
+}
+function exitPhoto() {
+  if (!inPhoto()) return;
+  document.body.classList.remove('photo');
+  $('caption').classList.remove('show');
+  $('btnBack').classList.remove('show');
+  startMorph('tree');
+}
+function heartPulse() {
+  burstImpulse = Math.max(burstImpulse, 0.6);
+  heartBurst();
+}
+
 /* ══════════════════════ 12 · 指针 / 触摸 / 键盘（手势的完整降级路径） ══════════════════════ */
 let raf = 0;
 let yaw = 0, pitch = 0, yawVel = 0, pitchVel = 0;
@@ -1330,7 +1744,7 @@ let autoT = 0;
 
 const ptr = {
   pts: new Map(), lastX: 0, lastY: 0, lastT: 0, pinchDist: 0,
-  moved: 0, downT: 0, dragging: false, vx: 0, vy: 0,
+  moved: 0, downT: 0, dragging: false, vx: 0, vy: 0, lastTap: 0,
 };
 function dist2Pts() {
   const it = ptr.pts.values();
@@ -1401,6 +1815,10 @@ function onPointerEnd(e) {
   const now = performance.now();
   const dur = now - ptr.downT;
   if (!ptr.dragging && ptr.moved < 8 && dur < 330) {
+    if (now - ptr.lastTap < 340) {   // 双击：照片墙内返回
+      ptr.lastTap = 0;
+      if (inPhoto()) { exitPhoto(); ptr.dragging = false; return; }
+    } else ptr.lastTap = now;
     spawnFirework(screenToWorld(e.clientX, e.clientY), {
       radius: 4.2 + Math.random() * 2, life: 1.8,
       shape: Math.random() < 0.3 ? 1 : 0,
@@ -1424,13 +1842,24 @@ canvas.addEventListener('wheel', (e) => {
 window.addEventListener('keydown', (e) => {
   if (e.target && e.target.tagName === 'INPUT') return;
   const k = (e.key || '').toLowerCase();
-  if (k >= '1' && k <= '3') handleDigit(+k);
+  if (k >= '1' && k <= '3') { if (!inPhoto()) handleDigit(+k); }
   else if (k === ' ') { e.preventDefault(); randomFirework(); burstImpulse = Math.max(burstImpulse, 0.5); }
   else if (k === 'g') toggleGesture();
   else if (k === 'f') toggleFullscreen();
+  else if (k === 'h') { if (inPhoto()) exitPhoto(); else enterPhoto(); }
+  else if (k === 'escape') exitPhoto();
+});
+window.addEventListener('dragover', (e) => e.preventDefault());
+window.addEventListener('drop', (e) => {
+  e.preventDefault();
+  if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) addFiles(e.dataTransfer.files);
+});
+window.addEventListener('paste', (e) => {
+  const files = e.clipboardData && e.clipboardData.files;
+  if (files && files.length) addFiles(files);
 });
 
-/* ══════════════════════ 13 · 手势识别（MediaPipe Hands · 仅识别数字 3 / 2 / 1） ══════════════════════ */
+/* ══════════════════════ 13 · 手势识别（MediaPipe Hands · 数字 3/2/1 + 比心照片墙） ══════════════════════ */
 const camVideo = $('cam');
 const camBox = $('camBox');
 const camSkel = $('camSkel');
@@ -1446,6 +1875,7 @@ let lastDetectAt = 0;
 const G = {
   lastSeen: -1e9, handCount: 0,
   digitCand: -1, digitSince: 0, digitStable: -1, digitCooldown: 0,
+  heartStart: 0, heartCooldown: 0,
   label: '—',
 };
 let lastCamLabel = '';
@@ -1466,16 +1896,54 @@ function validLandmarks(lm) {
   }
   return true;
 }
-// 21 关键点 → 伸直手指数（拇指 + 四指），除以掌尺度消除远近影响
+// 21 关键点 → 无量纲特征（除以掌尺度，消除远近/手型影响）
 function handFeatures(lm) {
   const W = lm[0];
+  const scale = Math.max(lmDist(W, lm[9]), 1e-4);
   const ext = [];
   for (let i = 0; i < 4; i++) {
     ext.push(lmDist(lm[FINGER_TIPS[i]], W) / Math.max(lmDist(lm[FINGER_PIPS[i]], W), 1e-4));
   }
   const thumbUp = lmDist(lm[4], lm[9]) / Math.max(lmDist(lm[2], lm[9]), 1e-4) > 1.3;
   const up = [thumbUp, ext[0] > 1.15, ext[1] > 1.15, ext[2] > 1.15, ext[3] > 1.15];
-  return { up, digit: up.filter(Boolean).length };
+  let px = 0, py = 0;
+  for (const i of [0, 5, 9, 13, 17]) { px += lm[i].x; py += lm[i].y; }
+  px /= 5; py /= 5;
+  return {
+    scale, ext, up, digit: up.filter(Boolean).length,
+    pinch: lmDist(lm[4], lm[8]) / scale,
+    palm: { x: px, y: py }, indexTip: lm[8],
+  };
+}
+// 单手比心：拇指与食指指尖相接，其余三指伸直
+function singleHeartScore(f) {
+  const pinchOk = 1 - clamp((f.pinch - 0.12) / 0.4, 0, 1);
+  const upFrac = (
+    clamp((f.ext[1] - 1.0) / 0.25, 0, 1) +
+    clamp((f.ext[2] - 1.0) / 0.25, 0, 1) +
+    clamp((f.ext[3] - 1.0) / 0.25, 0, 1)
+  ) / 3;
+  const idxBent = 1 - clamp((f.ext[0] - 0.85) / 0.4, 0, 1);
+  return 0.45 * pinchOk + 0.35 * upFrac + 0.2 * idxBent;
+}
+// 双手比心：两手各成半心，掌心相对靠近、食指尖靠近
+function doubleHeartScore(h1, h2) {
+  const half = (f) => {
+    const pinchOk = 1 - clamp((f.pinch - 0.15) / 0.5, 0, 1);
+    const extUp = (
+      clamp((f.ext[1] - 1.05) / 0.25, 0, 1) +
+      clamp((f.ext[2] - 1.05) / 0.25, 0, 1) +
+      clamp((f.ext[3] - 1.05) / 0.25, 0, 1)
+    ) / 3;
+    return 0.55 * pinchOk + 0.45 * extUp;
+  };
+  const avgScale = Math.max((h1.scale + h2.scale) / 2, 1e-4);
+  const dPalm = lmDist(h1.palm, h2.palm) / avgScale;
+  const close = 1 - clamp(Math.abs(dPalm - 2.0) / 1.6, 0, 1);
+  const dTip = lmDist(h1.indexTip, h2.indexTip) / avgScale;
+  const tipNear = 1 - clamp(dTip / 2.2, 0, 1);
+  const aligned = 1 - clamp(Math.abs(h1.palm.y - h2.palm.y) / (2.0 * avgScale), 0, 1);
+  return 0.32 * half(h1) + 0.32 * half(h2) + 0.18 * close + 0.12 * tipNear + 0.06 * aligned;
 }
 function drawSkeleton(lms) {
   const w = camSkel.width, h = camSkel.height;
@@ -1503,7 +1971,7 @@ function onHandResults(results) {
   const now = performance.now();
   const lms = (results && results.multiHandLandmarks) || [];
   const feats = [];
-  for (let i = 0; i < lms.length && feats.length < 1; i++) {
+  for (let i = 0; i < lms.length && feats.length < 2; i++) {
     if (!validLandmarks(lms[i])) continue;
     feats.push(handFeatures(lms[i]));
   }
@@ -1511,19 +1979,39 @@ function onHandResults(results) {
   G.handCount = feats.length;
   if (!feats.length) return;
   G.lastSeen = now;
-  const digit = feats[0].digit;
+  const h = feats[0];
 
-  if (digit !== G.digitCand) {
-    G.digitCand = digit;
-    G.digitSince = now;
-    G.digitStable = -1;
-  } else if (digit >= 1 && digit <= 3 && digit !== G.digitStable && now - G.digitSince > 280 && now > G.digitCooldown) {
-    G.digitStable = digit;
-    G.digitCooldown = now + 1250;
-    handleDigit(digit);
-    showGestureTag('✋ 数字 ' + digit);
+  // 比心评分（单手 / 双手）→ 惊喜切到照片墙
+  const sgl = singleHeartScore(h);
+  const sgl2 = feats.length === 2 ? singleHeartScore(feats[1]) : 0;
+  const dbl = feats.length === 2 ? doubleHeartScore(feats[0], feats[1]) : 0;
+  const score = Math.max(sgl, sgl2, dbl);
+  if (score > 0.7) {
+    if (!G.heartStart) G.heartStart = now;
+    if (now - G.heartStart > 280 && now > G.heartCooldown) {
+      G.heartCooldown = now + 4200;
+      G.heartStart = 0;
+      if (inPhoto()) heartPulse(); else enterPhoto();
+      showGestureTag('💗 比心');
+    }
+    G.label = '比心';
+  } else {
+    G.heartStart = 0;
+    if (!inPhoto()) {
+      const digit = h.digit;
+      if (digit !== G.digitCand) {
+        G.digitCand = digit;
+        G.digitSince = now;
+        G.digitStable = -1;
+      } else if (digit >= 1 && digit <= 3 && digit !== G.digitStable && now - G.digitSince > 280 && now > G.digitCooldown) {
+        G.digitStable = digit;
+        G.digitCooldown = now + 1250;
+        handleDigit(digit);
+        showGestureTag('✋ 数字 ' + digit);
+      }
+      G.label = (digit >= 1 && digit <= 3) ? '数字 ' + digit : '—';
+    } else G.label = '—';
   }
-  G.label = (digit >= 1 && digit <= 3) ? '数字 ' + digit : '—';
   if (G.label !== lastCamLabel) {
     lastCamLabel = G.label;
     const ct = $('camTag');
@@ -1598,7 +2086,7 @@ async function toggleGesture() {
     if (!window.Hands) throw new Error('手势库不可用');
     hands = new window.Hands({ locateFile: (f) => window.__CFG__.mp + f });
     hands.setOptions({
-      maxNumHands: 1, modelComplexity: 0,
+      maxNumHands: 2, modelComplexity: 0,
       minDetectionConfidence: 0.6, minTrackingConfidence: 0.6, selfieMode: true,
     });
     hands.onResults(onHandResults);
@@ -1608,7 +2096,7 @@ async function toggleGesture() {
     G.lastSeen = -1e9; G.digitCand = -1; G.digitSince = 0; G.digitStable = -1;
     updateGestureBtn();
     startDetectLoop();
-    toast('手势已开启 · 比出 3 / 2 / 1 触发倒计时', 3200);
+    toast('手势已开启 · 比出 3/2/1 倒计时 · 比心进入照片墙', 3600);
   } catch (e) {
     console.warn('[gesture]', e);
     const msg = e && e.name === 'NotAllowedError' ? '摄像头权限被拒绝'
@@ -1663,6 +2151,15 @@ const digitsEl = $('digits');
   digitsEl.appendChild(b);
 });
 $('btnGesture').addEventListener('click', toggleGesture);
+$('btnPhoto').addEventListener('click', () => {
+  if (inPhoto()) $('fileInput').click();
+  else enterPhoto();
+});
+$('fileInput').addEventListener('change', (e) => {
+  addFiles(e.target.files);
+  e.target.value = '';
+});
+$('btnBack').addEventListener('click', exitPhoto);
 function toggleFullscreen() {
   const d = document.documentElement;
   if (!document.fullscreenElement && !document.webkitFullscreenElement) {
@@ -1720,6 +2217,11 @@ function frame(now) {
   // 旋转 / 视角（数字 / 文字形态保持正面，树形态缓慢自转）
   const shown = (morph.t < 1 ? morph.target : currentShape);
   const frontFacing = shown !== 'tree';
+  const isHeart = shown === 'heart';
+  photoOpacity = damp(photoOpacity, (isHeart && photos.length > 0) ? 1 : 0, 4.5, dt);
+  const bgFade = 1 - 0.62 * photoOpacity;   // 照片墙：压暗背景突出主体
+  uniforms.uBgDim.value = bgFade;
+  uniforms.uBokehBoost.value = 1 + 2.0 * photoOpacity;   // 背景光斑增强≈浅景深
   if (!ptr.dragging) {
     if (resetView) {
       yawVel = 0; pitchVel = 0;
@@ -1739,7 +2241,11 @@ function frame(now) {
 
   // 缩放
   zoom = damp(zoom, zoomTarget, 5, dt);
-  camera.position.z = CAM_Z / zoom;
+  const dolly = 1 + photoOpacity * 0.12;   // 进入照片墙缓慢推进
+  camera.position.z = CAM_Z / (zoom * dolly);
+  const drift = ENV.reduced ? 0 : photoOpacity;   // 极轻微手持漂移
+  camera.position.x = Math.sin(t * 0.31) * 0.10 * drift;
+  camera.position.y = 0.8 + Math.cos(t * 0.23) * 0.07 * drift;
 
   // 爆散 / 闪光
   burstImpulse *= Math.exp(-3.2 * dt);
@@ -1754,9 +2260,17 @@ function frame(now) {
   }
   uniforms.uBurst.value = burst;
   uniforms.uHDR.value = 1.0 + burst * 0.4 + bloomPulse * 0.18;
-  uniforms.uTextMix.value = damp(uniforms.uTextMix.value, frontFacing ? 1 : 0, 3.5, dt);
+  uniforms.uTextMix.value = damp(uniforms.uTextMix.value, (frontFacing && !isHeart) ? 1 : 0, 3.5, dt);
+  uniforms.uHeartMix.value = damp(uniforms.uHeartMix.value, isHeart ? 1 : 0, 3.5, dt);
+  // 心跳双跳节律
+  const phb = (t * 1.2) % 1;
+  const thump = Math.exp(-Math.pow((phb - 0.12) / 0.05, 2)) + 0.7 * Math.exp(-Math.pow((phb - 0.32) / 0.06, 2));
+  uniforms.uBeat.value = damp(uniforms.uBeat.value, isHeart ? thump : 0, 10, dt);
   if (bloomPass) bloomPass.strength = 0.66 + bloomPulse * 0.45 + burst * 0.14;
-  if (gradePass) gradePass.uniforms.uTime.value = t;
+  if (gradePass) {
+    gradePass.uniforms.uTime.value = t;
+    gradePass.uniforms.uCine.value = photoOpacity;
+  }
 
   // 形态过渡
   if (morph.t < 1) {
@@ -1765,7 +2279,40 @@ function frame(now) {
     if (morph.t >= 1) commitMorph();
   }
 
-  // 树顶星脉动（数字 / 文字形态时淡出）
+  // 告白照片墙：照片环绕中心爱心公转
+  const showPhoto = photoOpacity > 0.012;
+  photoGroup.visible = showPhoto;
+  if (showPhoto) {
+    const R = PHOTO.R;
+    ringPhase += (ENV.reduced ? 0 : 0.12) * dt;
+    for (let i = 0; i < photos.length; i++) {
+      const p = photos[i];
+      const a = p.angle + ringPhase;
+      p.mesh.position.set(Math.sin(a) * R, Math.sin(t * 0.8 + p.phase) * 0.14, Math.cos(a) * R);
+      p.mesh.rotation.y = a;
+      p.mesh.rotation.z = Math.sin(t * 0.5 + p.phase) * 0.02;
+      p.mesh.renderOrder = 10 + Math.round((Math.cos(a) + 1) * 10);
+      p.mat.uniforms.uOpacity.value = photoOpacity;
+    }
+    for (let i = 0; i < LIGHT_N; i++) {
+      const a = (i / LIGHT_N) * Math.PI * 2 + ringPhase;
+      lightPos[i * 3] = Math.sin(a) * R;
+      lightPos[i * 3 + 1] = 2.0 + 0.35 * Math.sin(a * 3 + t * 1.5);
+      lightPos[i * 3 + 2] = Math.cos(a) * R;
+    }
+    lightAttrPos.needsUpdate = true;
+    lightMat.uniforms.uOpacity.value = photoOpacity;
+    for (let i = 0; i < LINE_N; i++) {
+      const a = (i / LINE_N) * Math.PI * 2 + ringPhase;
+      linePos[i * 3] = Math.sin(a) * R;
+      linePos[i * 3 + 1] = -2.0;
+      linePos[i * 3 + 2] = Math.cos(a) * R;
+    }
+    lineAttrPos.needsUpdate = true;
+    lineMat.opacity = 0.16 * photoOpacity;
+  }
+
+  // 树顶星脉动（数字 / 文字 / 爱心形态时淡出）
   const starPulse = (1 + 0.07 * Math.sin(t * 2.1)) * (1 + burst * 0.25);
   starSprite.scale.setScalar(2.9 * starPulse);
   starSprite.material.rotation = Math.sin(t * 0.35) * 0.12;
@@ -1778,7 +2325,7 @@ function frame(now) {
     autoFirework();
     autoFwAt = t + 1.8 + Math.random() * 1.8;
   }
-  poolGlow.material.opacity = 0.46 + 0.06 * Math.sin(t * 1.6) + burst * 0.2;
+  poolGlow.material.opacity = (0.46 + 0.06 * Math.sin(t * 1.6) + burst * 0.2) * bgFade;
 
   if (composer && qualityLevel < 3) composer.render();
   else renderer.render(scene, camera);
@@ -1794,7 +2341,7 @@ function frame(now) {
     dbgEl.textContent =
       `fps ${fpsNow.toFixed(0)}  q${qualityLevel}  tree ${treeGeo.drawRange.count}  ground ${groundGeo.drawRange.count}\n` +
       `shape ${currentShape}  yaw ${yaw.toFixed(2)}  zoom ${zoom.toFixed(2)}  burst ${burst.toFixed(2)}\n` +
-      `gesture ${gState}  hands ${G.handCount}  label ${G.label}  digit ${G.digitStable}/${G.digitCand}`;
+      `gesture ${gState}  hands ${G.handCount}  label ${G.label}  digit ${G.digitStable}/${G.digitCand}  photos ${photos.length}`;
   }
 }
 
