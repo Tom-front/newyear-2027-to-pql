@@ -118,10 +118,13 @@
   /* 左下角照片墙入口：完全视觉隐藏，仅保留可点击区域 */
   #btnPhoto {
     position: absolute; left: clamp(16px, 2.6vw, 30px); bottom: clamp(14px, 2.2vh, 24px);
-    appearance: none; border: 0; background: none; padding: 6px 4px; cursor: pointer;
+    appearance: none; border: 0; background: none; padding: 6px 4px; cursor: default;
     font-family: inherit; font-size: 11px; letter-spacing: 0.3em;
-    color: rgba(255, 236, 203, 0.30); opacity: 0; pointer-events: auto;
+    color: transparent; opacity: 0; pointer-events: auto;
+    outline: none; user-select: none; -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
   }
+  #btnPhoto:focus, #btnPhoto:focus-visible, #btnPhoto:hover { outline: none; color: transparent; }
   body.photo #btnPhoto { pointer-events: none; }
   /* 暖色 light-leak 扫光 */
   #leak {
@@ -489,12 +492,12 @@
   <div id="controls">
     <button class="pill" id="btnGesture" title="开启摄像头手势识别 (G)"><span class="dot"></span><span class="txt">✋ 手势</span></button>
   </div>
-  <button id="btnPhoto" title="许个愿">许愿</button>
+  <button id="btnPhoto" aria-hidden="true" tabindex="-1">许个愿</button>
   <button class="pill" id="btnBack"><span class="txt">返回倒计时</span></button>
 
   <div id="gestureTag"></div>
   <div id="digits" aria-label="倒计时"></div>
-  <div id="hint">拖拽旋转 · 滚轮/双指缩放 · 单击放烟花 · 3/2/1 倒计时 · 比心进入照片墙</div>
+  <div id="hint">拖拽旋转 · 滚轮/双指缩放 · 单击放烟花 · 3/2/1 倒计时</div>
   <div id="debug"></div>
 </div>
 
@@ -931,7 +934,7 @@ const treeMat = new THREE.ShaderMaterial({
       col *= 1.0 + (ornCoreK + ornHaloK) * 0.16 * sin(uTime * 1.5 + aRand.x * 6.2832);
       // 文字 / 爱心形态配色
       col = mix(col, vec3(1.0, 0.80, 0.42) * (0.75 + 0.25 * aRand.y), uTextMix * 0.55);
-      col = mix(col, vec3(0.56, 0.22, 0.24) * (0.8 + 0.2 * aRand.y), uHeartMix * 0.85);
+      col = mix(col, mix(vec3(1.0, 0.32, 0.45), vec3(1.0, 0.72, 0.55), smoothstep(0.35, 1.0, aRand.y)) * (0.78 + 0.22 * aRand.y), uHeartMix * 0.95);
       float sparkle = step(0.94, aRand.z) * (0.5 + 0.5 * sin(uTime * 6.5 + aRand.x * 60.0));
       col *= 1.0 + (bodyK + fairyK) * sparkle * 0.45;
       vColor = col * uHDR * (1.0 + uBurst * 1.05);
@@ -1172,24 +1175,46 @@ scene.add(poolGlow);
 
 /* ══════════════════════ 5.5 · 告白照片墙（照片环绕中心爱心） ══════════════════════ */
 const PHOTO = { MAX: 9, RADIUS: 6.4, PITCH_LIMIT: 1.23 };
+// 照片墙私密口令：只有链接带 ?key=pz999 解锁后才能进入（可修改此处自定义）
+const PHOTO_KEY = 'pz999';
+const PHOTO_UNLOCK_STORE = 'xmas_photo_unlock';
+function photoUnlocked() {
+  try {
+    if (new URL(location.href).searchParams.get('key') === PHOTO_KEY) {
+      sessionStorage.setItem(PHOTO_UNLOCK_STORE, PHOTO_KEY);
+      return true;
+    }
+    return sessionStorage.getItem(PHOTO_UNLOCK_STORE) === PHOTO_KEY;
+  } catch (e) { return false; }
+}
 const BUILTIN_PHOTOS = JSON.parse(document.getElementById('builtinPhotos').textContent || '[]');
 const photoBackdrop = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
-  uniforms: { uOpacity: { value: 0 } },
+  uniforms: { uOpacity: { value: 0 }, uTime },
   transparent: true, depthTest: false, depthWrite: false,
   vertexShader: `
     varying vec2 vUv;
     void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }
   `,
   fragmentShader: `
-    uniform float uOpacity;
+    uniform float uOpacity, uTime;
     varying vec2 vUv;
     void main() {
-      vec2 wall = (vUv - vec2(0.33, 0.68)) * vec2(1.13, 1.9);
-      vec2 floorLight = (vUv - vec2(0.51, 0.12)) * vec2(1.1, 5.5);
-      float sideLight = 1.0 - smoothstep(0.0, 1.08, dot(wall, wall));
-      float bounce = 1.0 - smoothstep(0.0, 0.36, dot(floorLight, floorLight));
-      vec3 color = vec3(0.004, 0.003, 0.008) + sideLight * vec3(0.035, 0.022, 0.028);
-      color += bounce * vec3(0.030, 0.020, 0.016);
+      vec2 c = (vUv - 0.5) * vec2(1.08, 1.0);
+      float r = length(c);
+      // 深紫红夜幕 + 四周压暗，突出中间照片与爱心
+      vec3 color = mix(vec3(0.010, 0.0045, 0.014), vec3(0.0015, 0.0010, 0.0040), smoothstep(0.08, 0.92, r));
+      // 爱心背后的玫红暖光，随呼吸缓慢起伏
+      vec2 hc = (vUv - vec2(0.5, 0.53)) * vec2(1.22, 1.0);
+      float halo = exp(-dot(hc, hc) * 4.6);
+      color += halo * vec3(0.048, 0.012, 0.020) * (0.86 + 0.14 * sin(uTime * 0.8));
+      // 左上冷月光、底部暖色地面余光
+      float moon = exp(-dot(vUv - vec2(0.24, 0.78), vUv - vec2(0.24, 0.78)) * 4.2);
+      color += moon * vec3(0.006, 0.010, 0.022);
+      vec2 fl = (vUv - vec2(0.5, 0.08)) * vec2(0.92, 4.6);
+      color += exp(-dot(fl, fl) * 2.2) * vec3(0.040, 0.016, 0.010);
+      // 极淡的大幅流动光带，避免纯色背景发闷
+      float band = sin(vUv.x * 3.1 + vUv.y * 1.7 + uTime * 0.10) * sin(vUv.y * 2.3 - uTime * 0.07);
+      color += vec3(0.008, 0.0035, 0.011) * smoothstep(0.35, 1.0, band) * (0.5 + 0.5 * r);
       gl_FragColor = vec4(color, uOpacity);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
@@ -1360,6 +1385,7 @@ const cardFrag = `
   uniform float uStyle;
   uniform float uEmpty;
   uniform float uLight;
+  uniform float uSelect;
   uniform vec3 uGlow;
   varying vec2 vUv;
   float hash21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -1371,23 +1397,34 @@ const cardFrag = `
     vec2 q = abs(p) - vec2(0.47);
     float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.03;
     float card = smoothstep(0.004, -0.004, d);
+    // 卡外柔光晕：选中照片更亮，边缘泛玫金
+    float halo = exp(-max(d, 0.0) * 24.0) * (1.0 - card);
+    vec3 haloCol = mix(uGlow, vec3(1.0, 0.82, 0.56), 0.42) * (0.68 + 0.27 * uSelect);
     // 拍立得相纸区域（下边留白更宽）
-    float mx = 0.035, mt = 0.035, mb = 0.10;
+    float mx = 0.048, mt = 0.048, mb = 0.145;
     vec2 ph = (uv - vec2(mx, mb)) / vec2(1.0 - 2.0 * mx, 1.0 - mt - mb);
     float inPh = step(0.0, ph.x) * step(ph.x, 1.0) * step(0.0, ph.y) * step(ph.y, 1.0);
+    float inset = min(min(ph.x, 1.0 - ph.x), min(ph.y, 1.0 - ph.y));
     if (uEmpty > 0.5) {
       float edge = 1.0 - smoothstep(0.002, 0.013, abs(d + 0.011));
-      float inset = min(min(ph.x, 1.0 - ph.x), min(ph.y, 1.0 - ph.y));
       float lip = inPh * (1.0 - smoothstep(0.0, 0.012, inset));
-      vec3 frame = vec3(0.28, 0.21, 0.22) * (0.82 + 0.18 * uv.y);
-      vec3 opening = vec3(0.031, 0.026, 0.036) + uv.y * vec3(0.026, 0.018, 0.020);
-      gl_FragColor = vec4(mix(frame, opening, inPh) * uLight, card * uOpacity * (0.78 - inPh * 0.38 + edge * 0.19 + lip * 0.1));
+      vec3 frame = vec3(0.40, 0.29, 0.29) * (0.80 + 0.22 * uv.y);
+      vec3 opening = vec3(0.032, 0.025, 0.037) + uv.y * vec3(0.026, 0.018, 0.020);
+      float a = card * uOpacity * (0.80 - inPh * 0.40 + edge * 0.20 + lip * 0.12);
+      float ha = halo * 0.12 * uOpacity;
+      float fa = a + ha;
+      if (fa < 0.003) discard;
+      gl_FragColor = vec4(mix(haloCol * 0.8, mix(frame, opening, inPh) * uLight, a / max(fa, 1e-4)), fa);
       return;
     }
-    // 米白相纸 + 纸纹
+    // 暖米白相纸（避免过曝泛白）+ 纸纹 + 上亮下微沉
     float grain = hash21(uv * vec2(917.0, 533.0));
-    vec3 paper = vec3(0.62, 0.60, 0.55) * (0.975 + 0.035 * grain);
-    // 照片：暖调分离色 + 暗角 + 胶片颗粒
+    vec3 paper = vec3(0.55, 0.50, 0.43) * (0.94 + 0.06 * grain);
+    paper *= 0.84 + 0.20 * uv.y;
+    // 相片开窗内凹：纸边轻微压暗
+    paper *= mix(0.74, 1.0, smoothstep(0.0, 0.034, inset));
+    float frameLine = inPh * (1.0 - smoothstep(0.0, 0.010, inset));
+    // 照片：柔焦、暖调、轻微提饱和与对比、暗角、胶片颗粒
     vec2 blur = vec2(0.007, 0.010) * uFocus;
     vec3 tex;
     if (uFocus < 0.01) {
@@ -1399,27 +1436,34 @@ const cardFrag = `
       tex += texture2D(uTex, ph + vec2(0.0, blur.y)).rgb * 0.15;
       tex += texture2D(uTex, ph - vec2(0.0, blur.y)).rgb * 0.15;
     }
-    float l = dot(tex, vec3(0.299, 0.587, 0.114));
-    tex = mix(tex, vec3(l), 0.06) * vec3(1.02, 1.0, 0.97);
-    vec2 pc = ph - 0.5;
-    tex *= 1.0 - 0.16 * smoothstep(0.15, 0.62, dot(pc, pc));
-    tex += (hash21(ph * vec2(1280.0, 720.0) + uTime * 23.0) - 0.5) * 0.018;
+    // 照片原色展示：不做调色、暗角或颗粒
+    // 照片采样结果直接使用，保留原始色彩与亮度
     vec3 col = mix(paper, tex, inPh);
-    // 三类实体细节：无装饰、半透明胶片贴角、窄金属夹。
+    col = mix(col, vec3(0.14, 0.11, 0.10), frameLine * 0.55);
+    // 三类实体细节：素白相纸、半透明和纸胶带、窄金属夹。
     if (uStyle > 0.5 && uStyle < 1.5) {
-      float tape = step(abs(uv.x - 0.5), 0.11) * step(abs(uv.y - 0.965), 0.028);
-      col = mix(col, vec3(0.56, 0.50, 0.39), tape * 0.38);
+      float tape = step(abs(uv.x - 0.5), 0.12) * step(abs(uv.y - 0.962), 0.030);
+      vec3 tapeCol = vec3(0.83, 0.68, 0.45) * (0.86 + 0.14 * sin(uv.x * 160.0));
+      col = mix(col, tapeCol, tape * 0.46);
     } else if (uStyle > 1.5) {
-      float clip = step(abs(uv.x - 0.86), 0.016) * step(abs(uv.y - 0.94), 0.060);
-      col = mix(col, vec3(0.66, 0.55, 0.34), clip * 0.72);
+      float clipX = abs(uv.x - 0.86), clipY = abs(uv.y - 0.94);
+      float clip = step(clipX, 0.017) * step(clipY, 0.062);
+      float clipHi = step(abs(clipX - 0.008), 0.004) * step(clipY, 0.056);
+      col = mix(col, vec3(0.72, 0.59, 0.35) + clipHi * vec3(0.24, 0.22, 0.16), clip * 0.80);
     }
-    // 表面微光泽斜向扫过
-    float sheen = smoothstep(0.25, 0.0, abs((uv.x + uv.y) * 0.5 - (0.35 + 0.25 * sin(uTime * 0.35))));
-    col += uGlow * sheen * 0.018;
-    col = mix(vec3(0.0), col, card);
+    // 表面微光泽斜向扫过，选中照片更明显
+    float sweep = 0.35 + 0.25 * sin(uTime * 0.35);
+    float sheen = smoothstep(0.22, 0.0, abs((uv.x + uv.y) * 0.5 - sweep));
+    col += (uGlow * 0.65 + vec3(1.0, 0.92, 0.78) * 0.35) * sheen * (0.010 + 0.028 * uSelect);
+    // 卡片内缘细高光 + 选中泛金边
+    float rim = smoothstep(0.012, 0.0, abs(d + 0.008)) * card;
+    col += mix(uGlow, vec3(1.0, 0.84, 0.58), 0.5) * rim * (0.08 + 0.26 * uSelect);
     float alpha = card * uOpacity;
-    if (alpha < 0.003) discard;
-    gl_FragColor = vec4(col * uLight, alpha);
+    float haloA = halo * (0.18 + 0.28 * uSelect) * uOpacity;
+    float total = alpha + haloA;
+    if (total < 0.003) discard;
+    vec3 outCol = mix(haloCol * 0.85, col * uLight, alpha / max(total, 1e-4));
+    gl_FragColor = vec4(outCol, total);
   }
 `;
 function makeCardMat(style) {
@@ -1427,6 +1471,7 @@ function makeCardMat(style) {
     uniforms: {
       uTex: { value: null }, uEmpty: { value: 1 }, uLight: { value: 1 }, uOpacity: { value: 0 },
       uTime, uFocus: { value: 1 }, uStyle: { value: style }, uGlow: { value: PHOTO_GLOW.clone() },
+      uSelect: { value: 0 },
     },
     vertexShader: cardVert, fragmentShader: cardFrag,
     transparent: true, depthTest: false, depthWrite: false,
@@ -2052,7 +2097,7 @@ function applyRenderSize() {
   // 因此照片群最小缩放到 0.72（世界半径 6.4*0.72≈4.6），窄屏靠拉远镜头保证完整可见。
   photoViewScale = clamp(camera.aspect / 1.1, 0.72, 0.86);
   photoGroup.scale.setScalar(photoViewScale);
-  const fitHalf = (PHOTO.RADIUS + 1.05) * photoViewScale * 1.06;
+  const fitHalf = (PHOTO.RADIUS + 1.85) * photoViewScale * 1.06;
   const tanHalfFov = Math.tan(25 * Math.PI / 180);
   photoDist = Math.max(CAM_Z / 1.06, fitHalf / (tanHalfFov * Math.max(camera.aspect, 0.2)));
   uniforms.uScale.value = h * pr * 1.072;
@@ -2261,6 +2306,7 @@ function completePhotoIntro() {
 }
 function enterPhoto() {
   if (inPhoto()) return;
+  if (!photoUnlocked()) return;
   ensurePhotoSlots();
   clearTimeout(celebrateTimer);
   clearTimeout(returnTimer);
@@ -2430,7 +2476,6 @@ window.addEventListener('keydown', (e) => {
   else if (k === ' ') { e.preventDefault(); randomFirework(); burstImpulse = Math.max(burstImpulse, 0.5); }
   else if (k === 'g') toggleGesture();
   else if (k === 'f') toggleFullscreen();
-  else if (k === 'h') { if (inPhoto()) exitPhoto(); else enterPhoto(); }
   else if (k === 'escape') { if (!introDone) completePhotoIntro(); else if (enlargedPhoto) closeEnlargedPhoto(); else exitPhoto(); }
 });
 window.addEventListener('dragover', (e) => e.preventDefault());
@@ -3079,12 +3124,29 @@ function frame(now) {
       const near = (depth + 1) * 0.5;
       let tx = p.rx, ty = p.ry;
       let tz = p.rz - (1 - reveal) * 1.5;
-      let scale = p.baseScale * (0.87 + 0.20 * near);
+      let scale = p.baseScale * (0.90 + 0.16 * near);
       let rz = p.tilt;
-      let opacity = p.tex ? 0.86 + 0.14 * near : 0.46 + 0.40 * near;
+      let opacity = p.tex ? 0.90 + 0.10 * near : 0.46 + 0.40 * near;
+      // 画面中心给爱心留出呼吸空间：卡片转到中心附近时沿径向让位
+      {
+        const ex = tx, ey = ty + 0.38;
+        const er = Math.hypot(ex, ey);
+        const keep = 3.5;
+        if (er < keep) {
+          const k = keep / Math.max(er, 0.12);
+          tx = ex * k;
+          ty = ey * k - 0.38;
+        }
+      }
+      // 轻微悬浮呼吸，让照片像漂浮在夜色里
+      if (!enlargedPhoto && !ENV.reduced) {
+        ty += Math.sin(t * 0.62 + i * 1.9) * 0.075;
+        tx += Math.sin(t * 0.38 + i * 2.4) * 0.035;
+        rz += Math.sin(t * 0.45 + i * 1.3) * 0.012;
+      }
       if (selected && !enlargedPhoto) {
-        scale *= 1.13;
-        rz = p.tilt * 0.35;
+        scale *= 1.16;
+        rz = p.tilt * 0.25;
         opacity = 1;
       }
       if (enlargedPhoto) {
@@ -3109,14 +3171,15 @@ function frame(now) {
       p.mesh.position.y = damp(p.mesh.position.y, ty, 7, dt);
       p.mesh.position.z = damp(p.mesh.position.z, tz, 7, dt);
       p.mesh.scale.setScalar(damp(p.mesh.scale.x, scale, 7, dt));
-      p.mesh.rotation.x = damp(p.mesh.rotation.x, zoomed ? 0 : -p.ry * 0.055, 7, dt);
-      p.mesh.rotation.y = damp(p.mesh.rotation.y, zoomed ? 0 : clamp(p.rx * 0.12, -0.55, 0.55), 7, dt);
+      p.mesh.rotation.x = damp(p.mesh.rotation.x, zoomed ? 0 : -p.ry * 0.045, 7, dt);
+      p.mesh.rotation.y = damp(p.mesh.rotation.y, zoomed ? 0 : clamp(p.rx * 0.09, -0.42, 0.42), 7, dt);
       p.mesh.rotation.z = damp(p.mesh.rotation.z, rz, 7, dt);
       p.mesh.renderOrder = zoomed ? 2000 : 900 + p.mesh.position.z * 100;
       p.mesh.visible = photoOpacity * reveal * opacity > 0.004;
       p.mat.uniforms.uOpacity.value = photoOpacity * reveal * opacity;
-      p.mat.uniforms.uLight.value = selected ? 1 : 0.49 + 0.46 * near;
+      p.mat.uniforms.uLight.value = selected ? 0.94 : 0.72 + 0.20 * near;
       p.mat.uniforms.uFocus.value = damp(p.mat.uniforms.uFocus.value, 1 - reveal, 7, dt);
+      p.mat.uniforms.uSelect.value = damp(p.mat.uniforms.uSelect.value, selected ? 1 : 0, 8, dt);
       p.mat.uniforms.uGlow.value.copy(PHOTO_GLOW).multiplyScalar(1 + (selected ? photoPulse * 0.8 : 0));
     }
   }
